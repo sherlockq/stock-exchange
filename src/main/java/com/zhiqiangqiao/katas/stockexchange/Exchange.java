@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.zhiqiangqiao.katas.stockexchange.OrderDirection.Buy;
 import static com.zhiqiangqiao.katas.stockexchange.OrderDirection.Sell;
 import static java.util.Comparator.comparingInt;
+import static java.util.function.Predicate.not;
 
 public class Exchange {
 
@@ -21,14 +22,21 @@ public class Exchange {
     }
 
     public int buy(int price, int amount) {
-        int orderId = newOrderId();
-        orders.put(orderId, new Order(orderId, Buy, price, amount));
-        return orderId;
+        return placeOrder(Buy, price, amount);
     }
 
     public int sell(int price, int amount) {
+        return placeOrder(Sell, price, amount);
+    }
+
+    public boolean state(int orderId) {
+        return orders.get(orderId).isSettled();
+    }
+
+    private int placeOrder(OrderDirection sell, int price, int amount) {
         int orderId = newOrderId();
-        orders.put(orderId, new Order(orderId, Sell, price, amount));
+        orders.put(orderId, new Order(orderId, sell, price, amount));
+        trySettle();
         return orderId;
     }
 
@@ -36,16 +44,14 @@ public class Exchange {
         return lastOrderId.addAndGet(1);
     }
 
-    public boolean state(int orderId) {
-        trySettle();
-        return orders.get(orderId).isSettled();
-
-    }
-
     private void trySettle() {
-        Optional<Order> highestBuy = orders.values().stream().filter(Order::isBuy)
+        Optional<Order> highestBuy = orders.values().stream()
+                .filter(not(Order::isSettled))
+                .filter(Order::isBuy)
                 .max(comparingInt(Order::price));
-        Optional<Order> lowestSell = orders.values().stream().filter(Order::isSell)
+        Optional<Order> lowestSell = orders.values().stream()
+                .filter(not(Order::isSettled))
+                .filter(Order::isSell)
                 .min(comparingInt(Order::price));
         if (highestBuy.isPresent() && lowestSell.isPresent() &&
                 highestBuy.get().price() >= lowestSell.get().price()) {
