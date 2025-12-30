@@ -12,17 +12,19 @@ public class ExchangeFitnessTest {
         // 1100ms with allOrders.values.stream
         // 612ms with buy and sell queue separately
         // 455ms if remove settled from queue
+        // 27 ms after queue by prices
+        // almost constant time even amount has 10 folded
     void order_matching_performance_fitness() {
         long start = System.nanoTime();
         Exchange exchange = new Exchange();
         var buyPrice = 100_00;
-        for (int i = 0; i < 50000; i++) {
+        for (int i = 0; i < 1000000; i++) {
             exchange.buy(buyPrice, 10);
             if (i % 100 == 99) {
                 buyPrice += 1;
             }
         }
-        var sellId = exchange.sell(99_00, 50000);
+        var sellId = exchange.sell(99_00, 1000000);
         assertThat(exchange.state(sellId).settled()).isTrue();
         long end = System.nanoTime();
 
