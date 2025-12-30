@@ -1,15 +1,15 @@
 package com.zhiqiangqiao.katas.stockexchange;
 
 
+import java.util.List;
+
 public final class Order {
-    private final int orderId;
     private final OrderDirection orderDirection;
     private final int price;
     private final int amount;
     private boolean settled;
 
-    public Order(int orderId, OrderDirection orderDirection, int price, int amount) {
-        this.orderId = orderId;
+    public Order(OrderDirection orderDirection, int price, int amount) {
         this.orderDirection = orderDirection;
         this.price = price;
         this.amount = amount;
@@ -18,14 +18,6 @@ public final class Order {
 
     public void settle() {
         this.settled = true;
-    }
-
-    public int orderId() {
-        return orderId;
-    }
-
-    public OrderDirection orderType() {
-        return orderDirection;
     }
 
     public int price() {
@@ -46,5 +38,12 @@ public final class Order {
 
     public boolean isSell() {
         return this.orderDirection == OrderDirection.Sell;
+    }
+
+    public OrderStatus toOrderStatus() {
+        return new OrderStatus(
+                settled,
+                settled ? List.of(new Trade(price, amount)) : List.of()
+        );
     }
 }

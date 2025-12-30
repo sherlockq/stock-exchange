@@ -29,13 +29,13 @@ public class Exchange {
         return placeOrder(Sell, price, amount);
     }
 
-    public boolean state(int orderId) {
-        return orders.get(orderId).isSettled();
+    public OrderStatus state(int orderId) {
+        return orders.get(orderId).toOrderStatus();
     }
 
     private int placeOrder(OrderDirection sell, int price, int amount) {
         int orderId = newOrderId();
-        orders.put(orderId, new Order(orderId, sell, price, amount));
+        orders.put(orderId, new Order(sell, price, amount));
         trySettle();
         return orderId;
     }

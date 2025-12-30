@@ -69,10 +69,10 @@ class ExchangeTest {
     }
 
     private AbstractBooleanAssert<?> assertOrderNotSettled(int id) {
-        return assertThat(exchange.state(id)).isFalse();
+        return assertThat(exchange.state(id).settled()).isFalse();
     }
 
     private AbstractBooleanAssert<?> assertOrderSettled(int id) {
-        return assertThat(exchange.state(id)).isTrue();
+        return assertThat(exchange.state(id).settled()).isTrue();
     }
 }
