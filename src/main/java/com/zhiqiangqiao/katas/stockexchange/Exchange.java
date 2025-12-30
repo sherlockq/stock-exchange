@@ -9,7 +9,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.zhiqiangqiao.katas.stockexchange.OrderDirection.Buy;
 import static com.zhiqiangqiao.katas.stockexchange.OrderDirection.Sell;
 import static java.util.Comparator.comparingInt;
-import static java.util.function.Predicate.not;
 
 public class Exchange {
 
@@ -33,9 +32,9 @@ public class Exchange {
         return orders.get(orderId).toOrderStatus();
     }
 
-    private int placeOrder(OrderDirection sell, int price, int amount) {
+    private int placeOrder(OrderDirection orderDirection, int price, int amount) {
         int orderId = newOrderId();
-        orders.put(orderId, new Order(sell, price, amount));
+        orders.put(orderId, new Order(orderDirection, price, amount));
         trySettle();
         return orderId;
     }
@@ -46,17 +45,20 @@ public class Exchange {
 
     private void trySettle() {
         Optional<Order> highestBuy = orders.values().stream()
-                .filter(not(Order::isSettled))
+                .filter(Order::notSettled)
                 .filter(Order::isBuy)
-                .max(comparingInt(Order::price));
+                .max(comparingInt(Order::askOrBidPrice));
         Optional<Order> lowestSell = orders.values().stream()
-                .filter(not(Order::isSettled))
+                .filter(Order::notSettled)
                 .filter(Order::isSell)
-                .min(comparingInt(Order::price));
+                .min(comparingInt(Order::askOrBidPrice));
         if (highestBuy.isPresent() && lowestSell.isPresent() &&
-                highestBuy.get().price() >= lowestSell.get().price()) {
-            highestBuy.get().settle();
-            lowestSell.get().settle();
+                highestBuy.get().askOrBidPrice() >= lowestSell.get().askOrBidPrice()) {
+            Order buy = highestBuy.get();
+            Order sell = lowestSell.get();
+            int tradeAmount = Math.min(buy.remaining(), sell.remaining());
+            buy.trade(tradeAmount);
+            sell.trade(tradeAmount);
         }
     }
 }

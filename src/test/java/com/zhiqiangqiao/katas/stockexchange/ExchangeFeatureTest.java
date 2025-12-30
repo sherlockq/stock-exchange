@@ -45,18 +45,20 @@ public class ExchangeFeatureTest {
     }
 
     @Test
-    void order_could_partially_settle() {
+    void order_could_partially_settle_with_sitting_price() {
+        int sittingSellId = exchange.sell(9_30, 1);
         int bigBuyId = exchange.buy(10_00, 10);
+        assertTrades(sittingSellId, true, 9_30, 1);
+        assertTrades(bigBuyId, false, 9_30, 1);
 
         exchange.sell(10_00, 5);
-        assertThat(exchange.state(bigBuyId)).isEqualTo(new OrderStatus(false,
-                List.of(new Trade(10_00, 5))));
+        assertTrades(bigBuyId, false, 9_30, 1,
+                10_00, 5);
 
-        exchange.sell(10_00, 5);
-        assertThat(exchange.state(bigBuyId)).isEqualTo(new OrderStatus(true,
-                List.of(new Trade(10_00, 5),
-                        new Trade(10_00, 5))));
-
+        exchange.sell(9_30, 5);
+        assertTrades(bigBuyId, true, 9_30, 1,
+                10_00, 5,
+                10_00, 4); // buy is earlier than the new sell, so the sitting price 10 is used
     }
 
     private void assertOrderNotSettled(int id) {
@@ -65,5 +67,13 @@ public class ExchangeFeatureTest {
 
     private void assertOrderSettled(int id) {
         assertThat(exchange.state(id).settled()).isTrue();
+    }
+
+    private void assertTrades(int buyId, boolean settled, int... priceAmountPairs) {
+        Trade[] trades = new Trade[priceAmountPairs.length / 2];
+        for (int i = 0; i < priceAmountPairs.length; i += 2) {
+            trades[i / 2] = new Trade(priceAmountPairs[i], priceAmountPairs[i + 1]);
+        }
+        assertThat(exchange.state(buyId)).isEqualTo(new OrderStatus(settled, List.of(trades)));
     }
 }

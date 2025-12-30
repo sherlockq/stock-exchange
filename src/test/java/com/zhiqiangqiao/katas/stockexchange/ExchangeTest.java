@@ -3,6 +3,8 @@ package com.zhiqiangqiao.katas.stockexchange;
 import org.assertj.core.api.AbstractBooleanAssert;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ExchangeTest {
@@ -68,11 +70,32 @@ class ExchangeTest {
         assertOrderSettled(secondSellId);
     }
 
-    private AbstractBooleanAssert<?> assertOrderNotSettled(int id) {
-        return assertThat(exchange.state(id).settled()).isFalse();
+    @Test
+    void partially_match_by_order() {
+        var buyId = exchange.buy(PRICE, 10);
+
+        exchange.sell(PRICE, 1);
+        exchange.sell(PRICE - 1, 2);
+        exchange.sell(PRICE + 1, 2); // won't match
+        var partialSellId = exchange.sell(PRICE, 10);
+
+        assertTrades(buyId, true, PRICE, 1, PRICE, 2, PRICE, 7);
+        assertTrades(partialSellId, false, PRICE, 7);
     }
 
-    private AbstractBooleanAssert<?> assertOrderSettled(int id) {
-        return assertThat(exchange.state(id).settled()).isTrue();
+    private void assertTrades(int buyId, boolean settled, int... priceAmountPairs) {
+        Trade[] trades = new Trade[priceAmountPairs.length / 2];
+        for (int i = 0; i < priceAmountPairs.length; i += 2) {
+            trades[i / 2] = new Trade(priceAmountPairs[i], priceAmountPairs[i + 1]);
+        }
+        assertThat(exchange.state(buyId)).isEqualTo(new OrderStatus(settled, List.of(trades)));
+    }
+
+    private void assertOrderNotSettled(int id) {
+        assertThat(exchange.state(id).settled()).isFalse();
+    }
+
+    private void assertOrderSettled(int id) {
+        assertThat(exchange.state(id).settled()).isTrue();
     }
 }
