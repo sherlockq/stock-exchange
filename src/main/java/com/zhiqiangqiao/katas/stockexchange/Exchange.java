@@ -1,9 +1,11 @@
 package com.zhiqiangqiao.katas.stockexchange;
 
 
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.zhiqiangqiao.katas.stockexchange.OrderDirection.Buy;
@@ -14,6 +16,8 @@ public class Exchange {
 
     private final AtomicInteger lastOrderId;
     private final Map<Integer, Order> orders;
+    private final Deque<Order> buyQueue = new ConcurrentLinkedDeque<>();
+    private final Deque<Order> sellQueue = new ConcurrentLinkedDeque<>();
 
     public Exchange() {
         lastOrderId = new AtomicInteger();
@@ -21,20 +25,22 @@ public class Exchange {
     }
 
     public int buy(int price, int amount) {
-        return placeOrder(Buy, price, amount);
+        return placeOrder(Buy, price, amount, buyQueue);
     }
 
     public int sell(int price, int amount) {
-        return placeOrder(Sell, price, amount);
+        return placeOrder(Sell, price, amount, sellQueue);
     }
 
     public OrderStatus state(int orderId) {
         return orders.get(orderId).toOrderStatus();
     }
 
-    private int placeOrder(OrderDirection orderDirection, int price, int amount) {
+    private synchronized int placeOrder(OrderDirection orderDirection, int price, int amount, Deque<Order> queue) {
         int orderId = newOrderId();
-        orders.put(orderId, new Order(orderId, orderDirection, price, amount));
+        Order order = new Order(orderId, orderDirection, price, amount);
+        orders.put(orderId, order);
+        queue.add(order);
         settleAsMuchAsPossible();
         return orderId;
     }
@@ -50,13 +56,9 @@ public class Exchange {
     }
 
     private boolean settleOnce() {
-        Optional<Order> highestBuy = orders.values().stream()
-                .filter(Order::notSettled)
-                .filter(Order::isBuy)
+        Optional<Order> highestBuy = buyQueue.stream()
                 .max(comparingInt(Order::askOrBidPrice));
-        Optional<Order> lowestSell = orders.values().stream()
-                .filter(Order::notSettled)
-                .filter(Order::isSell)
+        Optional<Order> lowestSell = sellQueue.stream()
                 .min(comparingInt(Order::askOrBidPrice));
         if (highestBuy.isEmpty() || lowestSell.isEmpty() ||
                 highestBuy.get().askOrBidPrice() < lowestSell.get().askOrBidPrice()) {
@@ -66,10 +68,15 @@ public class Exchange {
         Order buy = highestBuy.get();
         Order sell = lowestSell.get();
         int tradeAmount = Math.min(buy.remaining(), sell.remaining());
-        int sittingPrice = buy.orderId() < sell.orderId() ?
-                buy.askOrBidPrice() : sell.askOrBidPrice();
+        int sittingPrice = buy.orderId() < sell.orderId() ? buy.askOrBidPrice() : sell.askOrBidPrice();
         buy.trade(sittingPrice, tradeAmount);
         sell.trade(sittingPrice, tradeAmount);
+        if (buy.settled()) {
+            buyQueue.removeFirstOccurrence(buy);
+        }
+        if (sell.settled()) {
+            sellQueue.removeFirstOccurrence(sell);
+        }
         return true;
     }
 }

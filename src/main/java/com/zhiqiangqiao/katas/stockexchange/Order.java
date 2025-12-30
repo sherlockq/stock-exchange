@@ -10,6 +10,7 @@ public final class Order {
     private final int askOrBidPrice;
     private final int amount;
     private final List<Trade> trades;
+    private int remaining;
     private boolean settled;
 
     public Order(int orderId, OrderDirection orderDirection, int askOrBidPrice, int amount) {
@@ -18,12 +19,14 @@ public final class Order {
         this.askOrBidPrice = askOrBidPrice;
         this.amount = amount;
         settled = false;
+        this.remaining = amount;
         trades = new ArrayList<>();
     }
 
     public void trade(int price, int amount) {
         trades.add(new Trade(price, amount));
-        if (remaining() == 0) {
+        this.remaining -= amount;
+        if (this.remaining == 0) {
             this.settled = true;
         }
     }
@@ -32,20 +35,12 @@ public final class Order {
         return askOrBidPrice;
     }
 
-    public boolean notSettled() {
-        return !settled;
+    public boolean settled() {
+        return settled;
     }
 
     public int remaining() {
-        return amount - this.trades.stream().mapToInt(Trade::amount).sum();
-    }
-
-    public boolean isBuy() {
-        return this.orderDirection == OrderDirection.Buy;
-    }
-
-    public boolean isSell() {
-        return this.orderDirection == OrderDirection.Sell;
+        return remaining;
     }
 
     public OrderStatus toOrderStatus() {
