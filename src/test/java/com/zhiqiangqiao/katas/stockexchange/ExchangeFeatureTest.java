@@ -58,7 +58,7 @@ public class ExchangeFeatureTest {
         exchange.sell(9_30, 5);
         assertTrades(bigBuyId, true, 9_30, 1,
                 10_00, 5,
-                10_00, 4); // buy is earlier than the new sell, so the sitting price 10 is used
+                10_00, 4); // buy is earlier than the new sell, so sitting price 10 is used
     }
 
     private void assertOrderNotSettled(int id) {

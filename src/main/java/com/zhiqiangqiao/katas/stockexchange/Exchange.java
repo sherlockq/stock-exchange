@@ -34,7 +34,7 @@ public class Exchange {
 
     private int placeOrder(OrderDirection orderDirection, int price, int amount) {
         int orderId = newOrderId();
-        orders.put(orderId, new Order(orderDirection, price, amount));
+        orders.put(orderId, new Order(orderId, orderDirection, price, amount));
         trySettle();
         return orderId;
     }
@@ -57,8 +57,10 @@ public class Exchange {
             Order buy = highestBuy.get();
             Order sell = lowestSell.get();
             int tradeAmount = Math.min(buy.remaining(), sell.remaining());
-            buy.trade(tradeAmount);
-            sell.trade(tradeAmount);
+            int sittingPrice = buy.orderId() < sell.orderId() ?
+                    buy.askOrBidPrice():sell.askOrBidPrice();
+            buy.trade(sittingPrice, tradeAmount);
+            sell.trade(sittingPrice, tradeAmount);
         }
     }
 }

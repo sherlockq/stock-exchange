@@ -83,6 +83,15 @@ class ExchangeTest {
         assertTrades(partialSellId, false, PRICE, 7);
     }
 
+    @Test
+    void sitting_price_take_priority() {
+        var sittingSellId = exchange.sell(PRICE - 10, 1);
+        var buyId = exchange.buy(PRICE, 1);
+
+        assertTrades(buyId, true, PRICE - 10, 1);
+        assertTrades(sittingSellId, true, PRICE - 10, 1);
+    }
+
     private void assertTrades(int buyId, boolean settled, int... priceAmountPairs) {
         Trade[] trades = new Trade[priceAmountPairs.length / 2];
         for (int i = 0; i < priceAmountPairs.length; i += 2) {
