@@ -35,7 +35,7 @@ public class Exchange {
     private int placeOrder(OrderDirection orderDirection, int price, int amount) {
         int orderId = newOrderId();
         orders.put(orderId, new Order(orderId, orderDirection, price, amount));
-        trySettle();
+        settleAsMuchAsPossible();
         return orderId;
     }
 
@@ -43,7 +43,13 @@ public class Exchange {
         return lastOrderId.addAndGet(1);
     }
 
-    private void trySettle() {
+    private void settleAsMuchAsPossible() {
+        while (settleOnce()) {
+
+        }
+    }
+
+    private boolean settleOnce() {
         Optional<Order> highestBuy = orders.values().stream()
                 .filter(Order::notSettled)
                 .filter(Order::isBuy)
@@ -52,15 +58,18 @@ public class Exchange {
                 .filter(Order::notSettled)
                 .filter(Order::isSell)
                 .min(comparingInt(Order::askOrBidPrice));
-        if (highestBuy.isPresent() && lowestSell.isPresent() &&
-                highestBuy.get().askOrBidPrice() >= lowestSell.get().askOrBidPrice()) {
-            Order buy = highestBuy.get();
-            Order sell = lowestSell.get();
-            int tradeAmount = Math.min(buy.remaining(), sell.remaining());
-            int sittingPrice = buy.orderId() < sell.orderId() ?
-                    buy.askOrBidPrice():sell.askOrBidPrice();
-            buy.trade(sittingPrice, tradeAmount);
-            sell.trade(sittingPrice, tradeAmount);
+        if (highestBuy.isEmpty() || lowestSell.isEmpty() ||
+                highestBuy.get().askOrBidPrice() < lowestSell.get().askOrBidPrice()) {
+            return false;
         }
+
+        Order buy = highestBuy.get();
+        Order sell = lowestSell.get();
+        int tradeAmount = Math.min(buy.remaining(), sell.remaining());
+        int sittingPrice = buy.orderId() < sell.orderId() ?
+                buy.askOrBidPrice() : sell.askOrBidPrice();
+        buy.trade(sittingPrice, tradeAmount);
+        sell.trade(sittingPrice, tradeAmount);
+        return true;
     }
 }

@@ -1,6 +1,5 @@
 package com.zhiqiangqiao.katas.stockexchange;
 
-import org.assertj.core.api.AbstractBooleanAssert;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -59,6 +58,15 @@ public class ExchangeFeatureTest {
         assertTrades(bigBuyId, true, 9_30, 1,
                 10_00, 5,
                 10_00, 4); // buy is earlier than the new sell, so sitting price 10 is used
+    }
+
+    @Test
+    void order_is_matched_continuously() {
+        for (int i = 0; i < 1000; i++) {
+            exchange.buy(1_00, 1);
+        }
+        var sellId = exchange.sell(1_00, 1000);
+        assertOrderSettled(sellId);
     }
 
     private void assertOrderNotSettled(int id) {
