@@ -5,51 +5,56 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Fitness tests are disabled by default and should only be considered
+ * after the features are complete.
+ *
+ * Start with ORDER_COUNT 10000 and gradually optimise to handle 1,000,000
+ * within 1s.
+ **/
 public class ExchangeFitnessTest {
+
+    public static final int ORDER_COUNT = 1000000;
 
     @Test
 //    @Disabled
-        // 1100ms with allOrders.values.stream
-        // 612ms with buy and sell queue separately
-        // 455ms if remove settled from queue
-        // 27 ms after queue by prices
-        // better than liner time with 10 fold orders
     void order_matching_performance_fitness() {
         long start = System.nanoTime();
         Exchange exchange = new Exchange();
         var buyPrice = 100_00;
-        for (int i = 0; i < 1000000; i++) {
+        for (int i = 0; i < ORDER_COUNT; i++) {
             exchange.buy(buyPrice, 10);
             if (i % 100 == 99) {
                 buyPrice += 1;
             }
         }
-        var sellId = exchange.sell(99_00, 1000000);
+        var sellId = exchange.sell(99_00, ORDER_COUNT);
         assertThat(exchange.state(sellId).settled()).isTrue();
         long end = System.nanoTime();
 
-        System.out.printf("elapsed time: %s ms%n", (end - start) / 1000_000);
+        System.out.printf("elapsed time: %s ms%n", (end - start) / ORDER_COUNT);
     }
 
     @Test
-    void more_sparse_prices() {
+//    @Disabled
+    void more_sparse_orders() {
         long start = System.nanoTime();
         Exchange exchange = new Exchange();
         var buyPrice = 100_00;
-        for (int i = 0; i < 1000000; i++) {
+        for (int i = 0; i < ORDER_COUNT; i++) {
             exchange.buy(buyPrice, 10);
             if (i % 100 == 99) {
                 buyPrice += 1;
             }
         }
 
-        for (int i = 0; i < 1000000; i++) {
+        for (int i = 0; i < ORDER_COUNT; i++) {
             var sellId = exchange.sell(99_00, 10);
             assertThat(exchange.state(sellId).settled()).isTrue();
         }
 
         long end = System.nanoTime();
 
-        System.out.printf("elapsed time: %s ms%n", (end - start) / 1000_000);
+        System.out.printf("elapsed time: %s ms%n", (end - start) / ORDER_COUNT);
     }
 }
