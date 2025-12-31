@@ -2,46 +2,40 @@ package com.zhiqiangqiao.katas.stockexchange;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ConcurrentSkipListMap;
 
 public class PricedQueues {
-    private final OrderDirection orderDirection;
-    // FIXME: not synchronised
-    private final TreeMap<Integer, Deque<Order>> queuesByPrice;
+    private final SortedMap<Integer, Deque<Order>> queuesByPrice;
 
     public PricedQueues(OrderDirection orderDirection) {
-        this.orderDirection = orderDirection;
-        queuesByPrice = new TreeMap<>();
+        queuesByPrice = new ConcurrentSkipListMap<Integer, Deque<Order>>(
+                orderDirection == OrderDirection.Buy ?
+                        Comparator.reverseOrder() : Comparator.naturalOrder());
     }
 
-    public void queue(int price, Order order) {
+    public synchronized void queue(int price, Order order) {
         Deque<Order> queue = queuesByPrice.computeIfAbsent(price, _ -> new ConcurrentLinkedDeque<>());
         queue.add(order);
     }
 
     public Optional<Order> topOrder() {
-        Map.Entry<Integer, Deque<Order>> entry = topPriceEntry();
+        Map.Entry<Integer, Deque<Order>> entry = queuesByPrice.firstEntry();
         if (entry == null) {
             return Optional.empty();
         }
         return Optional.of(entry.getValue().getFirst());
     }
 
-    public void removeTopOrder() {
-        Map.Entry<Integer, Deque<Order>> entry = topPriceEntry();
+    public synchronized void removeTopOrder() {
+        Map.Entry<Integer, Deque<Order>> entry = queuesByPrice.firstEntry();
         if (entry == null) {
             throw new IllegalStateException();
         }
         Deque<Order> queue = entry.getValue();
         queue.remove();
-        if(queue.isEmpty()){
+        if (queue.isEmpty()) {
             queuesByPrice.remove(entry.getKey());
         }
     }
 
-    private Map.Entry<Integer, Deque<Order>> topPriceEntry() {
-        return switch (orderDirection) {
-            case Buy -> queuesByPrice.lastEntry();
-            case Sell -> queuesByPrice.firstEntry();
-        };
-    }
 }
